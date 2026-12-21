@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tampilan saat galeri belum memiliki foto.
 class EmptyState extends StatelessWidget {
