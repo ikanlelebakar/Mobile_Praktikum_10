@@ -8,6 +8,9 @@ import '../widgets/empty_state.dart';
 import '../widgets/foto_card.dart';
 import 'detail_foto_screen.dart';
 
+/// Pilihan pengurutan galeri foto.
+enum UrutanGaleri { terbaru, terlama, judulAZ, judulZA }
+
 /// Layar utama: galeri foto dokumentasi lapangan.
 class GaleriScreen extends StatefulWidget {
   const GaleriScreen({super.key});
@@ -18,8 +21,54 @@ class GaleriScreen extends StatefulWidget {
 
 class _GaleriScreenState extends State<GaleriScreen> {
   final Set<String> _terpilih = {};
+  final TextEditingController _pencarianController = TextEditingController();
+  String _kataKunci = '';
+  UrutanGaleri _urutan = UrutanGaleri.terbaru;
 
   bool get _modeSeleksi => _terpilih.isNotEmpty;
+
+  @override
+  void dispose() {
+    _pencarianController.dispose();
+    super.dispose();
+  }
+
+  List<FotoDokumentasi> _filterDanUrutkan(List<FotoDokumentasi> sumber) {
+    final query = _kataKunci.trim().toLowerCase();
+    final salinan = sumber
+        .where(
+          (foto) => query.isEmpty || foto.judul.toLowerCase().contains(query),
+        )
+        .toList();
+
+    salinan.sort((a, b) {
+      switch (_urutan) {
+        case UrutanGaleri.terbaru:
+          return b.waktuAmbil.compareTo(a.waktuAmbil);
+        case UrutanGaleri.terlama:
+          return a.waktuAmbil.compareTo(b.waktuAmbil);
+        case UrutanGaleri.judulAZ:
+          return a.judul.toLowerCase().compareTo(b.judul.toLowerCase());
+        case UrutanGaleri.judulZA:
+          return b.judul.toLowerCase().compareTo(a.judul.toLowerCase());
+      }
+    });
+
+    return salinan;
+  }
+
+  String _labelUrutan(UrutanGaleri urutan) {
+    switch (urutan) {
+      case UrutanGaleri.terbaru:
+        return 'Terbaru';
+      case UrutanGaleri.terlama:
+        return 'Terlama';
+      case UrutanGaleri.judulAZ:
+        return 'Judul A–Z';
+      case UrutanGaleri.judulZA:
+        return 'Judul Z–A';
+    }
+  }
 
   void _mulaiSeleksi(String id) {
     setState(() {
@@ -83,24 +132,85 @@ class _GaleriScreenState extends State<GaleriScreen> {
                   onPressed: () => _hapusTerpilih(context, provider),
                 ),
               ]
-            : null,
+            : [
+                PopupMenuButton<UrutanGaleri>(
+                  icon: const Icon(Icons.sort),
+                  tooltip: 'Urutkan foto',
+                  initialValue: _urutan,
+                  onSelected: (pilihan) {
+                    setState(() => _urutan = pilihan);
+                  },
+                  itemBuilder: (context) => UrutanGaleri.values
+                      .map(
+                        (opsi) => CheckedPopupMenuItem<UrutanGaleri>(
+                          value: opsi,
+                          checked: _urutan == opsi,
+                          child: Text(_labelUrutan(opsi)),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
       ),
       body: Consumer<DokumentasiProvider>(
         builder: (context, provider, child) {
           if (provider.kosong) return const EmptyState();
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 0.85,
-            ),
-            itemCount: provider.daftarFoto.length,
-            itemBuilder: (context, indeks) {
-              final foto = provider.daftarFoto[indeks];
-              return _itemGaleri(context, provider, foto);
-            },
+          final daftarTampil = _filterDanUrutkan(provider.daftarFoto);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: TextField(
+                  controller: _pencarianController,
+                  decoration: InputDecoration(
+                    hintText: 'Cari foto berdasarkan judul...',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _kataKunci.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear),
+                            tooltip: 'Hapus pencarian',
+                            onPressed: () {
+                              _pencarianController.clear();
+                              setState(() => _kataKunci = '');
+                            },
+                          )
+                        : null,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onChanged: (nilai) {
+                    setState(() => _kataKunci = nilai);
+                  },
+                ),
+              ),
+              Expanded(
+                child: daftarTampil.isEmpty
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text(
+                            'Tidak ada foto yang cocok dengan pencarian.',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(16),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              childAspectRatio: 0.85,
+                            ),
+                        itemCount: daftarTampil.length,
+                        itemBuilder: (context, indeks) {
+                          final foto = daftarTampil[indeks];
+                          return _itemGaleri(context, provider, foto);
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),
