@@ -131,6 +131,14 @@ class GaleriScreen extends StatelessWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Ubah Judul'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _tampilkanDialogUbahJudul(context, foto);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.delete),
               title: const Text('Hapus Foto'),
               onTap: () async {
@@ -142,6 +150,61 @@ class GaleriScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _tampilkanDialogUbahJudul(
+    BuildContext context,
+    FotoDokumentasi foto,
+  ) async {
+    final controller = TextEditingController(text: foto.judul);
+    String? pesanError;
+
+    final judulBaru = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Ubah Judul Foto'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Judul foto',
+              errorText: pesanError,
+            ),
+            onChanged: (_) {
+              if (pesanError != null) {
+                setDialogState(() => pesanError = null);
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () {
+                final hasil = controller.text.trim();
+                if (hasil.isEmpty) {
+                  setDialogState(() => pesanError = 'Judul tidak boleh kosong');
+                  return;
+                }
+                Navigator.of(dialogContext).pop(hasil);
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    controller.dispose();
+
+    if (judulBaru == null || !context.mounted) return;
+    context.read<DokumentasiProvider>().ubahJudul(foto.id, judulBaru);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Judul foto diubah menjadi "$judulBaru"')),
     );
   }
 
