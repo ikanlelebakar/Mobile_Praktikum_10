@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/foto_dokumentasi.dart';
+import '../providers/dokumentasi_provider.dart';
 
 /// Layar detail satu foto dokumentasi.
 class DetailFotoScreen extends StatefulWidget {
@@ -44,15 +46,79 @@ class _DetailFotoScreenState extends State<DetailFotoScreen> {
         '${dua(waktu.hour)}:${dua(waktu.minute)}';
   }
 
+  Future<void> _tampilkanDialogUbahJudul(
+    BuildContext context,
+    FotoDokumentasi foto,
+  ) async {
+    final controller = TextEditingController(text: foto.judul);
+    String? pesanError;
+
+    final judulBaru = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Ubah Judul Foto'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Judul foto',
+              errorText: pesanError,
+            ),
+            onChanged: (_) {
+              if (pesanError != null) {
+                setDialogState(() => pesanError = null);
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () {
+                final hasil = controller.text.trim();
+                if (hasil.isEmpty) {
+                  setDialogState(() => pesanError = 'Judul tidak boleh kosong');
+                  return;
+                }
+                Navigator.of(dialogContext).pop(hasil);
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    controller.dispose();
+
+    if (judulBaru == null || !context.mounted) return;
+    context.read<DokumentasiProvider>().ubahJudul(foto.id, judulBaru);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Judul foto diubah menjadi "$judulBaru"')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final foto = widget.foto;
+    final daftarFoto = context.watch<DokumentasiProvider>().daftarFoto;
+    final cocok = daftarFoto.where((item) => item.id == widget.foto.id);
+    final foto = cocok.isNotEmpty ? cocok.first : widget.foto;
     final pathFoto = widget.pathFoto;
     return Scaffold(
       appBar: AppBar(
         title: Text(foto.judul),
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit),
+            tooltip: 'Ubah Judul',
+            onPressed: () => _tampilkanDialogUbahJudul(context, foto),
+          ),
+        ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
