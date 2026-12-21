@@ -7,6 +7,7 @@ import '../utils/izin_perangkat.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/foto_card.dart';
 import 'detail_foto_screen.dart';
+import 'kamera_preview_screen.dart';
 
 /// Pilihan pengurutan galeri foto.
 enum UrutanGaleri { terbaru, terlama, judulAZ, judulZA }
@@ -402,6 +403,14 @@ class _GaleriScreenState extends State<GaleriScreen> {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.camera),
+              title: const Text('Kamera Langsung (Live Preview)'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _bukaKameraLangsung(context);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.photo_library),
               title: const Text('Pilih dari Galeri'),
               onTap: () {
@@ -413,6 +422,17 @@ class _GaleriScreenState extends State<GaleriScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _bukaKameraLangsung(BuildContext context) async {
+    final berhasil = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const KameraPreviewScreen()),
+    );
+    if ((berhasil ?? false) && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Foto dari kamera langsung ditambahkan')),
+      );
+    }
   }
 
   Future<void> _tambahFoto(

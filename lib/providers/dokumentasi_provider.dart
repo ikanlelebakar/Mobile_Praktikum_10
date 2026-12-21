@@ -45,6 +45,13 @@ class DokumentasiProvider extends ChangeNotifier {
     }
   }
 
+  /// Menambahkan objek [FotoDokumentasi] secara langsung ke galeri
+  /// (digunakan oleh pratinjau kamera langsung dengan package camera).
+  void tambahFoto(FotoDokumentasi foto) {
+    _daftarFoto.insert(0, foto);
+    notifyListeners();
+  }
+
   /// Menghapus foto dengan [id] tertentu dari galeri.
   void hapusFoto(String id) {
     _daftarFoto.removeWhere((foto) => foto.id == id);
