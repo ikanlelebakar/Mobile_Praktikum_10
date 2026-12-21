@@ -24,6 +24,7 @@ class DetailFotoScreen extends StatefulWidget {
 class _DetailFotoScreenState extends State<DetailFotoScreen> {
   final TransformationController _controller = TransformationController();
   bool _sudahDiperbesar = false;
+  bool _tampilkanWatermark = true;
 
   @override
   void dispose() {
@@ -114,6 +115,19 @@ class _DetailFotoScreenState extends State<DetailFotoScreen> {
         foregroundColor: Colors.white,
         actions: [
           IconButton(
+            icon: Icon(
+              _tampilkanWatermark
+                  ? Icons.branding_watermark
+                  : Icons.branding_watermark_outlined,
+            ),
+            tooltip: _tampilkanWatermark
+                ? 'Sembunyikan Watermark'
+                : 'Tampilkan Watermark',
+            onPressed: () {
+              setState(() => _tampilkanWatermark = !_tampilkanWatermark);
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.edit),
             tooltip: 'Ubah Judul',
             onPressed: () => _tampilkanDialogUbahJudul(context, foto),
@@ -124,22 +138,66 @@ class _DetailFotoScreenState extends State<DetailFotoScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: GestureDetector(
-              onDoubleTap: _alihZoom,
-              child: InteractiveViewer(
-                transformationController: _controller,
-                minScale: 1,
-                maxScale: 4,
-                child: Image.file(
-                  File(pathFoto),
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Center(
-                      child: Icon(Icons.broken_image, size: 64),
-                    );
-                  },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                GestureDetector(
+                  onDoubleTap: _alihZoom,
+                  child: InteractiveViewer(
+                    transformationController: _controller,
+                    minScale: 1,
+                    maxScale: 4,
+                    child: Image.file(
+                      File(pathFoto),
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Center(
+                          child: Icon(Icons.broken_image, size: 64),
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              ),
+                if (_tampilkanWatermark)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: IgnorePointer(
+                      child: Container(
+                        color: Colors.black54,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              foto.judul,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _formatWaktu(foto.waktuAmbil),
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           Padding(
